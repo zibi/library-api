@@ -1,0 +1,60 @@
+# `docker compose up` starts the database, prepares and seeds it, then runs the API
+# on http://localhost:3000 and the Solid Queue worker and scheduler (ADR-0003).
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: library_api-dev
+  environment:
+    RAILS_ENV: development
+    DB_HOST: db
+    DB_USERNAME: postgres
+    DB_PASSWORD: postgres
+    MAILER_FROM: ${MAILER_FROM:-library@example.com}
+  # Source is mounted for live reload. Gems live in the image: run `docker compose up --build` after a Gemfile change.
+  volumes:
+    - .:/rails
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    <<: *app
+    command: >
+      bash -c "rm -f tmp/pids/server.pid &&
+               bin/rails db:prepare &&
+               bin/rails db:seed &&
+               bin/rails server -b 0.0.0.0 -p 3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  jobs:
+    <<: *app
+    command: bin/jobs
+    depends_on:
+      # Waits for web, so db:prepare has created the queue database first.
+      web:
+        condition: service_healthy
+
+volumes:
+  pgdata:
