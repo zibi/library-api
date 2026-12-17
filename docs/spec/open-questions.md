@@ -34,25 +34,20 @@ Status values: `OPEN` → `RESOLVED (answer, date)`. Questions with status `DEFA
 | OQ-08a | Reader timezone | **IANA name, optional. Defaults to the system timezone** (see OQ-08c). |
 | OQ-23 | Reusing serial numbers | **No.** Unique across all books, deleted ones included. |
 | OQ-24 | Deleted books in the API | **`404` everywhere.** The history is kept only in the database. |
+| OQ-07d | A provided date on the same day as an earlier event | **Option A** (2026-12-17): compare whole dates; when the provided date is the same reader-local day as the event it would clash with, record that event's timestamp instead of midnight. A return dated on the borrow day is recorded at the borrow time; a borrow dated on the day of the previous return is recorded at that return time. |
 
 ---
 
 ## Open
 
-### OQ-07d · A provided date on the same day as an earlier event — OPEN · blocks Phase 4 (status endpoint only)
-A date-only value becomes **midnight** local time, so on the same calendar day it falls *before* events recorded with a full timestamp:
-1. A book is borrowed today at 14:00 (no date given), then returned with `returned_on = today`. Midnight is before 14:00, so the rule "return not earlier than borrow" fails → `422`, although the return is genuine.
-2. The previous loan is returned today at 10:00 (no date), then a new borrowing is sent with `borrowed_on = today`. Midnight overlaps the previous loan → `422`.
-- **A.** Compare whole dates. If the provided date equals the date of the event it would clash with, use that event's timestamp instead of midnight: the return is recorded at 14:00, the new borrowing at 10:00. *(proposed)*
-- **B.** Keep `422`. Staff leave the date out for same-day events.
-
----
+*No open questions.*
 
 ## Not confirmed: the proposed answer is used until someone overrides it
 
 | ID | Topic | Default used |
 |---|---|---|
 | OQ-08c | What "system timezone" means (OQ-08a) | The application timezone, `config.time_zone` = UTC (NFR-10). It is **copied onto the reader** when created (stored as `Etc/UTC`), so changing the application timezone later does not change existing readers. A missing, `null` or empty `time_zone` all count as "not provided". |
+| OQ-07e | Details of provided dates | An explicit `null` counts as "not provided" (→ now), as for `time_zone`; any other value that is not a `YYYY-MM-DD` string, including `""`, → `422`. "Today" and "the same day" are reader-local: the borrower's time zone for `borrowed_on`, the loan's reader's for `returned_on`. A field that does not belong to the requested status (for example `returned_on` with `borrowed`) → `422`. Checks run in this order: unknown book (`404`), invalid input (`422`), state conflict (`409`), date against history (`422`). |
 | OQ-09 | Reminder time and catch-up | Sent at **08:00 in the reader's local time**. Missed reminders are sent late, provided the loan is still active and the due date has not passed. Each reminder is sent at most once. |
 | OQ-10 | Overdue reminders | None |
 | OQ-12 | Borrowing limits | None |

@@ -71,7 +71,8 @@ Legend: **[SRC]** stated in the brief · **[DER]** follows directly from a state
 **AC-5.5** An unknown `card_number` → `422`. An unknown or deleted book → `404`.
 **AC-5.6 [PO OQ-07a/c]** A provided date that is not a valid `YYYY-MM-DD` calendar date (including a date-time) → `422`.
 **AC-5.6b [PO OQ-07b]** A provided date later than today in the reader's timezone; a return earlier than the borrow; a borrowing that overlaps another loan of the book → `422`.
-**AC-5.6c** Same-day edge cases: **[OQ-07d]**.
+**AC-5.6c [PO OQ-07d]** A provided date on the same reader-local day as the event it clashes with uses that event's timestamp: a return dated on the borrow day → `returned_at = borrowed_at`; a borrow dated on the day the previous loan was returned → `borrowed_at` = that `returned_at`.
+**AC-5.6d [DEF OQ-07e]** `null` dates mean "not provided"; fields that do not belong to the requested status → `422`; `status` missing or unknown → `422`; `card_number` missing for `borrowed` → `422`.
 **AC-5.7** INV-1 holds when requests arrive at the same time. The database enforces it.
 **AC-5.8** Borrowing limits: none [DEF OQ-12]. Renewals: none [DEF OQ-13].
 

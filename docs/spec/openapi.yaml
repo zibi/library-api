@@ -113,7 +113,6 @@ paths:
         `borrowed` creates a loan for the given reader (due in 30 days).
         `available` closes the active loan.
       operationId: updateBookStatus
-      x-open-question: OQ-07d (same-day edge cases for provided dates)
       requestBody:
         required: true
         content:
@@ -328,18 +327,18 @@ components:
             status: { const: borrowed }
             card_number: { $ref: '#/components/schemas/SixDigit' }
             borrowed_on:
-              type: string
+              type: [string, 'null']
               format: date
-              description: Optional. Midnight of this date in the reader's timezone; when omitted, now. Must not be in the future or overlap another loan of the book.
+              description: Optional. Midnight of this date in the reader's timezone; when omitted, now. Must not be in the future or overlap another loan of the book. On the day of the previous return, the return time is used instead of midnight (OQ-07d).
         - type: object
           additionalProperties: false
           required: [status]
           properties:
             status: { const: available }
             returned_on:
-              type: string
+              type: [string, 'null']
               format: date
-              description: Optional. Midnight of this date in the reader's timezone; when omitted, now. Must not be in the future or before the borrow.
+              description: Optional. Midnight of this date in the reader's timezone; when omitted, now. Must not be in the future or before the borrow. On the borrow day, the borrow time is used instead of midnight (OQ-07d).
 
     PaginationMeta:
       type: object
