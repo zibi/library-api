@@ -1,0 +1,383 @@
+openapi: 3.1.0
+info:
+  title: Library Management API
+  version: 0.1.0-draft
+  description: |
+    Staff-facing API for tracking books and their borrowing status.
+    This is the contract: request specs validate responses against this file (ADR-0004).
+
+    Times are ISO 8601 and always returned in UTC. `due_on` is a calendar date
+    in the reader's time zone.
+
+    Parts marked `x-open-question` show the proposed answer to a question
+    still open in docs/spec/open-questions.md and may change.
+servers:
+  - url: http://localhost:3000/api/v1
+
+tags:
+  - name: Books
+  - name: Readers
+
+paths:
+  /books:
+    get:
+      tags: [Books]
+      summary: List all books with availability (FR-3)
+      operationId: listBooks
+      x-open-question: OQ-15 (pagination, status filter, due_on in the list)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/BookStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Books, one page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BookSummary' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Books]
+      summary: Add a new book (FR-1)
+      operationId: createBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [book]
+              properties:
+                book: { $ref: '#/components/schemas/BookInput' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookSummary' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /books/{serial_number}:
+    parameters:
+      - $ref: '#/components/parameters/SerialNumber'
+    get:
+      tags: [Books]
+      summary: Book details with full borrowing history (FR-4)
+      operationId: getBook
+      responses:
+        '200':
+          description: Book with every loan, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Books]
+      summary: Delete a book (FR-2)
+      operationId: deleteBook
+      description: |
+        Soft delete. The loan history is kept, and the book then returns 404 everywhere.
+        Refused with 409 while the book is borrowed.
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /books/{serial_number}/status:
+    parameters:
+      - $ref: '#/components/parameters/SerialNumber'
+    patch:
+      tags: [Books]
+      summary: Set the book status to borrowed or available (FR-5)
+      description: |
+        `borrowed` creates a loan for the given reader (due in 30 days).
+        `available` closes the active loan.
+      operationId: updateBookStatus
+      x-open-question: OQ-07d (same-day edge cases for provided dates)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusChange' }
+            examples:
+              borrow:
+                value: { status: borrowed, card_number: '004211' }
+              borrow_backdated:
+                value: { status: borrowed, card_number: '004211', borrowed_on: '2026-12-01' }
+              return:
+                value: { status: available }
+      responses:
+        '200':
+          description: Updated book
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /readers:
+    get:
+      tags: [Readers]
+      summary: List readers (FR-9)
+      operationId: listReaders
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Readers, one page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Reader' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Readers]
+      summary: Register a reader (FR-9)
+      operationId: createReader
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reader]
+              properties:
+                reader: { $ref: '#/components/schemas/ReaderInput' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Reader' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /readers/{card_number}:
+    parameters:
+      - name: card_number
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/SixDigit' }
+    get:
+      tags: [Readers]
+      summary: Show a reader (FR-9)
+      operationId: getReader
+      responses:
+        '200':
+          description: Reader
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Reader' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    SerialNumber:
+      name: serial_number
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/SixDigit' }
+
+  schemas:
+    SixDigit:
+      type: string
+      pattern: '^\d{6}$'
+      description: Six digits, leading zeros allowed.
+      examples: ['000123']
+
+    BookStatus:
+      type: string
+      enum: [available, borrowed]
+
+    BookInput:
+      type: object
+      additionalProperties: false
+      required: [title, author]
+      properties:
+        serial_number:
+          $ref: '#/components/schemas/SixDigit'
+          description: Optional. Generated by the system when omitted.
+        title: { type: string, minLength: 1 }
+        author: { type: string, minLength: 1 }
+
+    BookSummary:
+      type: object
+      required: [serial_number, title, author, status, due_on]
+      properties:
+        serial_number: { $ref: '#/components/schemas/SixDigit' }
+        title: { type: string }
+        author: { type: string }
+        status: { $ref: '#/components/schemas/BookStatus' }
+        due_on:
+          type: [string, 'null']
+          format: date
+          description: Null when the book is available. OQ-15.
+
+    BookDetail:
+      allOf:
+        - $ref: '#/components/schemas/BookSummary'
+        - type: object
+          required: [current_loan, loans]
+          properties:
+            current_loan:
+              oneOf:
+                - $ref: '#/components/schemas/Loan'
+                - type: 'null'
+            loans:
+              type: array
+              description: Every loan, newest first (AC-4.3)
+              items: { $ref: '#/components/schemas/Loan' }
+
+    Loan:
+      type: object
+      required: [borrowed_at, due_on, returned_at, reader]
+      properties:
+        borrowed_at: { type: string, format: date-time }
+        due_on: { type: string, format: date, description: OQ-08 }
+        returned_at: { type: [string, 'null'], format: date-time }
+        reader: { $ref: '#/components/schemas/LoanReader' }
+
+    LoanReader:
+      type: object
+      description: Reader data shown in loan history (DEF OQ-18)
+      required: [card_number, full_name, email]
+      properties:
+        card_number: { $ref: '#/components/schemas/SixDigit' }
+        full_name: { type: string }
+        email: { type: string, format: email }
+
+    ReaderInput:
+      type: object
+      additionalProperties: false
+      required: [full_name, email]
+      properties:
+        card_number:
+          $ref: '#/components/schemas/SixDigit'
+          description: Optional. Generated by the system when omitted.
+        full_name: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        time_zone:
+          type: [string, 'null']
+          description: IANA name, e.g. Europe/Warsaw. Missing, null or empty → the system timezone (Etc/UTC).
+          examples: ['Europe/Warsaw']
+
+    Reader:
+      type: object
+      required: [card_number, full_name, email, time_zone]
+      properties:
+        card_number: { $ref: '#/components/schemas/SixDigit' }
+        full_name: { type: string }
+        email: { type: string, format: email }
+        time_zone: { type: string }
+
+    StatusChange:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status, card_number]
+          properties:
+            status: { const: borrowed }
+            card_number: { $ref: '#/components/schemas/SixDigit' }
+            borrowed_on:
+              type: string
+              format: date
+              description: Optional. Midnight of this date in the reader's timezone; when omitted, now. Must not be in the future or overlap another loan of the book.
+        - type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: { const: available }
+            returned_on:
+              type: string
+              format: date
+              description: Optional. Midnight of this date in the reader's timezone; when omitted, now. Must not be in the future or before the borrow.
+
+    PaginationMeta:
+      type: object
+      required: [page, per_page, total]
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    Problem:
+      description: RFC 9457 problem details
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: object
+          description: Field name → list of messages (validation errors only)
+          additionalProperties:
+            type: array
+            items: { type: string }
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: The request conflicts with the book's current state
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Invalid input
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

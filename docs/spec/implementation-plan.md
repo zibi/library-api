@@ -1,0 +1,56 @@
+# Implementation Plan
+
+Each phase is written test-first: spec change → failing tests → code → green → refactor. A phase is done only when its **Definition of Done (DoD)** holds and CI is green.
+
+## Phase 0 — Resolve open questions (gate per phase)
+- First round of answers received 2026-12-17. The specs and ADRs have been updated.
+- Each phase may start only when the open questions that block it are resolved:
+
+| Phase | Blocked by |
+|---|---|
+| 1 Scaffold | — (can start now) |
+| 2 Domain model | — (unblocked 2026-12-17) |
+| 3 Books API and readers API | — (unblocked 2026-12-17; reader endpoints moved here from Phase 4) |
+| 4 Status endpoint | OQ-07d |
+| 5 Reminders | — (uses defaults for OQ-09 and OQ-10) |
+
+## Phase 1 — Scaffold and infrastructure ✅ (2026-12-17)
+1. `rails new library_api --api -d postgresql -T` (inside the existing folder). Run the Ruby 4.0 compatibility check from ADR-0001.
+2. Gems: rspec-rails, factory_bot_rails, shoulda-matchers, committee-rails (letter_opener_web is added in Phase 5). rubocop-rails-omakase, brakeman and bundler-audit come with the generated app.
+3. `Dockerfile.dev` and `docker-compose.yml` with these services:
+   - `db`: postgres:17, with a healthcheck.
+   - `web`: runs `bin/rails db:prepare && bin/rails db:seed` (idempotent seeds) and then Puma on port 3000. Waits until `db` is healthy.
+   - `jobs`: `bin/jobs` (Solid Queue worker and recurring scheduler).
+   - `.env.example` holding `MAILER_FROM`. There is no library-wide timezone; each reader has their own (OQ-08).
+4. Solid Queue in development uses the Rails 8 multi-database convention: a separate `queue` database on the same PostgreSQL server, created by `db:prepare` from `db/queue_schema.rb`. Tests use the `:test` adapter.
+5. GitHub Actions: rubocop, brakeman, rspec.
+- **DoD:** on a clean clone, `docker compose up` → `GET /up` returns 200, the `jobs` container is running, and CI is green on an empty suite.
+- Result: verified locally. `/up` returns 200; Solid Queue worker and dispatcher heartbeats are in the queue database; rubocop is clean; the empty suite passes. Not yet verified: GitHub Actions (no remote yet). The scheduler process appears once Phase 5 adds the first development task to `config/recurring.yml`.
+
+## Phase 2 — Domain model ✅ (2026-12-17)
+Write the migrations exactly as in `domain-model.md`. Add the models Book, Reader, Loan and LoanReminder, with validations matching the database constraints.
+- Specs: model validations; for each database constraint, a spec that bypasses validations and gets a database error; `Book.with_status`.
+- **DoD:** every invariant (INV-1, uniqueness, six-digit format) is proven by a database-level spec.
+
+## Phase 3 — Books and readers API (FR-1 to FR-4, FR-9) ✅ (2026-12-17)
+Endpoints, serializers, the error mapping (ADR-0006), serial-number generation and soft delete (ADR-0007).
+- Request specs per acceptance criterion, each checked against the contract with committee.
+- A spec that counts queries for AC-3.3 (for example, list 1 book vs 20 books and compare the query counts).
+- **DoD:** every AC-1.x to AC-4.x and AC-9.x has a passing spec named after it. FR-4 history is checked using loans created directly in the database, because the status endpoint comes in Phase 4.
+
+## Phase 4 — Status updates (FR-5)
+Services `Loans::Borrow` and `Loans::Return`, and the `PATCH /status` endpoint.
+- Specs: borrow, return, the conflicts from OQ-11, an unknown reader, and a concurrency spec for AC-5.5 (two threads, one succeeds and the other gets 409, using a non-transactional test strategy for that spec).
+- **DoD:** AC-5.x green.
+
+## Phase 5 — Reminders (FR-6 to FR-8)
+`LoanMailer`, `Reminders::DispatchDue`, `DispatchDueRemindersJob` and `config/recurring.yml`.
+- Specs using `travel_to`: D−4 → none, D−3 before 08:00 local → none, D−3 at 08:00 local → `due_soon`, D → `due_today`, D+1 → none; a book returned early → none; running twice → one email; two readers in different timezones (for example `Pacific/Auckland` and `America/Los_Angeles`) on the same UTC instant; a backdated loan first processed on day D → only `due_today`.
+- Mailer specs and previews.
+- **DoD:** AC-6.x to AC-8.x green. In docker compose, after borrowing a seeded book whose loan is backdated to D−3 and running the job by hand, the email appears at `/letter_opener`.
+
+## Phase 6 — Delivery
+- `db/seeds.rb` with sample books, readers, and loans at interesting stages (active, returned, due in 3 days, due today).
+- README: how to run, curl examples, key decisions (with links to the ADRs), resolved questions, limitations, improvements (a Title/Edition entity, overdue reminders, auth, Swagger UI, production Dockerfile).
+- Publish to a public Git repository.
+- **DoD:** a fresh clone → `docker compose up` → the curl examples from the README all work.
