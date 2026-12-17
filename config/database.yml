@@ -28,11 +28,14 @@ development:
   primary: &primary_development
     <<: *default
     database: library_api_development
+    # structure.sql: schema.rb cannot represent sequences (serial/card number generators)
+    schema_format: sql
   # Solid Queue (ADR-0003): separate database, same server, created by db:prepare from db/queue_schema.rb
   queue:
     <<: *primary_development
     database: library_api_development_queue
     migrations_paths: db/queue_migrate
+    schema_format: ruby
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
@@ -67,6 +70,7 @@ development:
 test:
   <<: *default
   database: library_api_test
+  schema_format: sql
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -100,15 +104,19 @@ production:
     database: library_api_production
     username: library_api
     password: <%= ENV["LIBRARY_API_DATABASE_PASSWORD"] %>
+    schema_format: sql
   cache:
     <<: *primary_production
     database: library_api_production_cache
     migrations_paths: db/cache_migrate
+    schema_format: ruby
   queue:
     <<: *primary_production
     database: library_api_production_queue
     migrations_paths: db/queue_migrate
+    schema_format: ruby
   cable:
     <<: *primary_production
     database: library_api_production_cable
     migrations_paths: db/cable_migrate
+    schema_format: ruby
