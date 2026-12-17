@@ -1,5 +1,9 @@
 source "https://rubygems.org"
 
+# Single source of truth for the Ruby version: Bundler refuses to run on any other
+# Ruby, so a stale image or a Dockerfile ARG that drifts from .ruby-version fails loudly.
+ruby file: ".ruby-version"
+
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 # Use postgresql as the database for Active Record

@@ -5,13 +5,16 @@ x-app: &app
     context: .
     dockerfile: Dockerfile.dev
   image: library_api-dev
+  # Rebuild on every `up` (cached layers make it quick when nothing changed), so a Ruby
+  # or Gemfile change can never leave containers running a stale image.
+  pull_policy: build
   environment:
     RAILS_ENV: development
     DB_HOST: db
     DB_USERNAME: postgres
     DB_PASSWORD: postgres
     MAILER_FROM: ${MAILER_FROM:-library@example.com}
-  # Source is mounted for live reload. Gems live in the image: run `docker compose up --build` after a Gemfile change.
+  # Source is mounted for live reload. Gems and Ruby live in the image, which `pull_policy: build` keeps current.
   volumes:
     - .:/rails
 
