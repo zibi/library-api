@@ -11,7 +11,7 @@ Each phase is written test-first: spec change → failing tests → code → gre
 | 1 Scaffold | — (can start now) |
 | 2 Domain model | — (unblocked 2026-12-17) |
 | 3 Books API and readers API | — (unblocked 2026-12-17; reader endpoints moved here from Phase 4) |
-| 4 Status endpoint | OQ-07d |
+| 4 Status endpoint | — (unblocked 2026-12-17: OQ-07d = A) |
 | 5 Reminders | — (uses defaults for OQ-09 and OQ-10) |
 
 ## Phase 1 — Scaffold and infrastructure ✅ (2026-12-17)
@@ -38,10 +38,11 @@ Endpoints, serializers, the error mapping (ADR-0006), serial-number generation a
 - A spec that counts queries for AC-3.3 (for example, list 1 book vs 20 books and compare the query counts).
 - **DoD:** every AC-1.x to AC-4.x and AC-9.x has a passing spec named after it. FR-4 history is checked using loans created directly in the database, because the status endpoint comes in Phase 4.
 
-## Phase 4 — Status updates (FR-5)
+## Phase 4 — Status updates (FR-5) ✅ (2026-12-17)
 Services `Loans::Borrow` and `Loans::Return`, and the `PATCH /status` endpoint.
 - Specs: borrow, return, the conflicts from OQ-11, an unknown reader, and a concurrency spec for AC-5.5 (two threads, one succeeds and the other gets 409, using a non-transactional test strategy for that spec).
 - **DoD:** AC-5.x green.
+- Result: 34 request and service specs cover AC-5.1 to AC-5.8, including reader-local dates, same-day dates (OQ-07d), and two truly concurrent borrows of one book (exactly one succeeds).
 
 ## Phase 5 — Reminders (FR-6 to FR-8)
 `LoanMailer`, `Reminders::DispatchDue`, `DispatchDueRemindersJob` and `config/recurring.yml`.

@@ -20,8 +20,8 @@ module ProblemResponses
       render_problem :unprocessable_content, detail: error.message
     end
 
-    rescue_from InvalidQueryParameter do |error|
-      render_problem :unprocessable_content, detail: "Invalid query parameter", errors: { error.param => [ error.message ] }
+    rescue_from InvalidRequest do |error|
+      render_problem :unprocessable_content, detail: error.message, errors: error.errors
     end
 
     rescue_from ConflictError do |error|

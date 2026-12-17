@@ -5,7 +5,10 @@ Rails.application.routes.draw do
   # Contract: docs/spec/openapi.yaml
   namespace :api do
     namespace :v1 do
-      resources :books, param: :serial_number, only: %i[index show create destroy]
+      resources :books, param: :serial_number, only: %i[index show create destroy] do
+        # FR-5: borrow / return
+        resource :status, only: :update, controller: "book_statuses"
+      end
       resources :readers, param: :card_number, only: %i[index show create]
     end
   end
