@@ -51,7 +51,7 @@ group :development, :test do
 end
 
 group :test do
-  gem "shoulda-matchers", "~> 7.0"
+  gem "shoulda-matchers", "~> 8.0"
   # Validates responses against docs/spec/openapi.yaml (ADR-0004)
   gem "committee-rails"
 end
