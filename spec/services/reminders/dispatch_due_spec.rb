@@ -14,6 +14,16 @@ RSpec.describe Reminders::DispatchDue do
     have_enqueued_mail(LoanMailer, kind).with(params: { loan: for_loan }, args: [])
   end
 
+  describe "a reader registered with an IANA alias (INV-5, OQ-08d)" do
+    it "still sends reminders to every reader" do
+      other = create(:loan, reader: create(:reader, time_zone: "US/Eastern"), borrowed_at: Time.utc(2026, 12, 17, 9), due_on:)
+
+      # 15:00 in Warsaw is 09:00 in New York: past 08:00 for both readers.
+      expect { dispatch_at("2027-01-13 15:00") }
+        .to expect_mail(:due_soon).and expect_mail(:due_soon, for_loan: other)
+    end
+  end
+
   describe "due soon (FR-6)" do
     it "sends nothing on D-4" do
       expect { dispatch_at("2027-01-12 12:00") }.not_to have_enqueued_mail

@@ -23,6 +23,13 @@ RSpec.describe "Readers API (FR-9)" do
       expect(json["data"]["card_number"]).to eq("000001")
     end
 
+    it "AC-9.1d stores an IANA alias as its canonical name (OQ-08d)" do
+      json_post "/api/v1/readers", { reader: attributes.merge(time_zone: "US/Eastern") }
+
+      assert_response_schema_confirm(201)
+      expect(json["data"]["time_zone"]).to eq("America/New_York")
+    end
+
     [ :missing, nil, "" ].each do |tz|
       it "AC-9.1c uses the system time zone when time_zone is #{tz.inspect} (OQ-08a)" do
         body = tz == :missing ? attributes.except(:time_zone) : attributes.merge(time_zone: tz)

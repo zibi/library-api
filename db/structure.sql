@@ -184,7 +184,8 @@ CREATE TABLE public.readers (
     created_at timestamp(6) with time zone NOT NULL,
     updated_at timestamp(6) with time zone NOT NULL,
     CONSTRAINT readers_card_number_six_digits CHECK (((card_number)::text ~ '^[0-9]{6}$'::text)),
-    CONSTRAINT readers_full_name_present CHECK ((btrim((full_name)::text) <> ''::text))
+    CONSTRAINT readers_full_name_present CHECK ((btrim((full_name)::text) <> ''::text)),
+    CONSTRAINT readers_time_zone_known CHECK ((timezone((time_zone)::text, '2000-01-01 00:00:00+00'::timestamp with time zone) IS NOT NULL))
 );
 
 
@@ -387,6 +388,7 @@ ALTER TABLE ONLY public.loan_reminders
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218130001'),
 ('20261217110004'),
 ('20261217110003'),
 ('20261217110002'),

@@ -60,6 +60,46 @@ RSpec.describe Reader do
       end
     end
 
+    {
+      "US/Eastern" => "America/New_York",
+      "Europe/Kiev" => "Europe/Kyiv",
+      "Asia/Calcutta" => "Asia/Kolkata",
+      "UTC" => "Etc/UTC"
+    }.each do |alias_name, canonical|
+      it "AC-9.1d stores the alias #{alias_name} as its canonical name #{canonical} (OQ-08d)" do
+        reader = build(:reader, time_zone: alias_name)
+        expect(reader).to be_valid
+        expect(reader.time_zone).to eq(canonical)
+      end
+    end
+
+    it "AC-9.1d is case-sensitive, like IANA names" do
+      expect(build(:reader, time_zone: "us/eastern")).not_to be_valid
+    end
+
+    # INV-5: the reminder sweep evaluates `AT TIME ZONE readers.time_zone` for every reader at once.
+    it "INV-5 accepts only names PostgreSQL can use in AT TIME ZONE" do
+      unusable = Reader.valid_time_zones.reject do |name|
+        described_class.transaction(requires_new: true) do
+          described_class.connection.select_value(
+            described_class.sanitize_sql_array([ "SELECT now() AT TIME ZONE ?", name ])
+          )
+          true
+        rescue ActiveRecord::StatementInvalid
+          raise ActiveRecord::Rollback
+        end
+      end
+
+      expect(unusable).to be_empty
+    end
+
+    it "INV-5 rejects, in the database, a name PostgreSQL does not accept" do
+      reader = create(:reader)
+      # Raw SQL: `normalizes` would canonicalise the alias first, even in update_all(hash).
+      expect { described_class.where(id: reader.id).update_all("time_zone = 'US/Eastern'") }
+        .to raise_error(ActiveRecord::StatementInvalid, /time zone "US\/Eastern" not recognized/)
+    end
+
     it "rejects a NULL in the database" do
       reader = create(:reader)
       # Raw SQL: `normalizes` would turn nil into the default before it reaches the database.

@@ -306,7 +306,7 @@ components:
         email: { type: string, format: email }
         time_zone:
           type: [string, 'null']
-          description: IANA name, e.g. Europe/Warsaw. Missing, null or empty → the system timezone (Etc/UTC).
+          description: IANA name, e.g. Europe/Warsaw (case-sensitive). An alias is stored as its canonical name (US/Eastern → America/New_York). Missing, null or empty → the system timezone (Etc/UTC).
           examples: ['Europe/Warsaw']
 
     Reader:

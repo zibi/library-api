@@ -59,7 +59,7 @@ Sequence `book_serial_seq` (1 to 999999, no cycling) feeds the serial-number gen
 | card_number | `string` | `NOT NULL`, `UNIQUE`, `CHECK (card_number ~ '^\d{6}$')`. Generated from `reader_card_seq` when missing (OQ-03b) |
 | full_name | `string` | `NOT NULL`, `CHECK (btrim(full_name) <> '')` |
 | email | `string` | `NOT NULL`, `UNIQUE (lower(email))` |
-| time_zone | `string` | `NOT NULL`. When missing, the model fills in the system timezone (OQ-08a/c). Validated against the TZInfo identifiers. PostgreSQL also accepts IANA names in `AT TIME ZONE` |
+| time_zone | `string` | `NOT NULL`, `CHECK (timezone(time_zone, …) IS NOT NULL)`: PostgreSQL must accept the name in `AT TIME ZONE` (INV-5). When missing, the model fills in the system timezone (OQ-08a/c). Aliases are normalised to the canonical TZInfo identifier, and only canonical identifiers are valid (OQ-08d) |
 
 ### `loans`
 | Column | Type | Constraints |
