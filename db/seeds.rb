@@ -1,5 +1,7 @@
-# Sample data for development and review. `docker compose up` runs this on every start,
-# so it is idempotent: records are found or created, and loans are only added once.
+# Sample data for development and review. `docker compose up` runs this once, through
+# `bin/rails db:prepare`, when it creates the database; restarts do not reseed. It is still
+# idempotent for manual `bin/rails db:seed` runs: records are found or created, and loans
+# are only added once.
 #
 # Loans go through the same services as the API (Loans::Borrow / Loans::Return), so the
 # seeded data obeys the domain rules. Dates are relative to each reader's local "today",
