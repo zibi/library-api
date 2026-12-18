@@ -44,11 +44,12 @@ Services `Loans::Borrow` and `Loans::Return`, and the `PATCH /status` endpoint.
 - **DoD:** AC-5.x green.
 - Result: 34 request and service specs cover AC-5.1 to AC-5.8, including reader-local dates, same-day dates (OQ-07d), and two truly concurrent borrows of one book (exactly one succeeds).
 
-## Phase 5 — Reminders (FR-6 to FR-8)
+## Phase 5 — Reminders (FR-6 to FR-8) ✅ (2026-12-17)
 `LoanMailer`, `Reminders::DispatchDue`, `DispatchDueRemindersJob` and `config/recurring.yml`.
 - Specs using `travel_to`: D−4 → none, D−3 before 08:00 local → none, D−3 at 08:00 local → `due_soon`, D → `due_today`, D+1 → none; a book returned early → none; running twice → one email; two readers in different timezones (for example `Pacific/Auckland` and `America/Los_Angeles`) on the same UTC instant; a backdated loan first processed on day D → only `due_today`.
 - Mailer specs and previews.
 - **DoD:** AC-6.x to AC-8.x green. In docker compose, after borrowing a seeded book whose loan is backdated to D−3 and running the job by hand, the email appears at `/letter_opener`.
+- Result: 20 specs cover AC-6.x to AC-8.x. Verified in docker compose: borrows backdated to D−3 and D produced one `due_soon` and one `due_today` email through the Solid Queue worker, visible at `/letter_opener` and in full in `docker compose logs jobs`; a second run sent nothing; the hourly `dispatch_due_reminders` task is registered with the scheduler. Previews at `/rails/mailers`.
 
 ## Phase 6 — Delivery
 - `db/seeds.rb` with sample books, readers, and loans at interesting stages (active, returned, due in 3 days, due today).

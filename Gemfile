@@ -55,3 +55,8 @@ group :test do
   # Validates responses against docs/spec/openapi.yaml (ADR-0004)
   gem "committee-rails"
 end
+
+group :development do
+  # Captures emails instead of sending them; browse at /letter_opener (ADR-0005)
+  gem "letter_opener_web", "~> 3.0"
+end

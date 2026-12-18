@@ -42,6 +42,14 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
+  # FR-8 / ADR-0005: no real emails. Captured (and logged in full) by letter_opener_web,
+  # browsable at /letter_opener; previews from spec/mailers/previews at /rails/mailers.
+  config.action_mailer.delivery_method = :letter_opener_web
+  config.action_mailer.perform_deliveries = true
+
+  # docker compose: log to stdout so `docker compose logs jobs` shows delivered emails in full.
+  config.logger = ActiveSupport::TaggedLogging.logger($stdout) if ENV["RAILS_LOG_TO_STDOUT"].present?
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 
