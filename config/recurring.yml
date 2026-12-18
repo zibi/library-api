@@ -9,7 +9,18 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# Return reminders in each reader's local time (FR-6, FR-7, ADR-0003).
+development:
+  dispatch_due_reminders:
+    class: DispatchDueRemindersJob
+    queue: default
+    schedule: every hour
+
 production:
+  dispatch_due_reminders:
+    class: DispatchDueRemindersJob
+    queue: default
+    schedule: every hour
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
