@@ -24,6 +24,7 @@ A code review then found two weaknesses in how the version was managed:
 - Production `Dockerfile` builds, and the resulting image runs `ruby 4.0.10`.
 - Guard check: building `Dockerfile.dev` with `--build-arg RUBY_VERSION=4.0.9` fails with "Your Ruby version is 4.0.9, but your Gemfile specified 4.0.10".
 - **Not verified:** a GitHub Actions run. The repository has no remote yet.
+- **Update (2026-12-18):** the first GitHub Actions run after publishing passed on Ruby 4.0.10 (scan_ruby, lint, test; run 50292915909).
 
 ## Consequences
 - A Ruby upgrade now means editing `.ruby-version`, the two Dockerfile ARGs and running `bundle lock`. Any piece that is missed fails loudly instead of shipping the old Ruby.
