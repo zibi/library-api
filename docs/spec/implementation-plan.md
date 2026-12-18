@@ -19,7 +19,7 @@ Each phase is written test-first: spec change → failing tests → code → gre
 2. Gems: rspec-rails, factory_bot_rails, shoulda-matchers, committee-rails (letter_opener_web is added in Phase 5). rubocop-rails-omakase, brakeman and bundler-audit come with the generated app.
 3. `Dockerfile.dev` and `docker-compose.yml` with these services:
    - `db`: postgres:17, with a healthcheck.
-   - `web`: runs `bin/rails db:prepare && bin/rails db:seed` (idempotent seeds) and then Puma on port 3000. Waits until `db` is healthy.
+   - `web`: runs `bin/rails db:prepare` (which seeds a newly created database) and then Puma on port 3000. Waits until `db` is healthy.
    - `jobs`: `bin/jobs` (Solid Queue worker and recurring scheduler).
    - `.env.example` holding `MAILER_FROM`. There is no library-wide timezone; each reader has their own (OQ-08).
 4. Solid Queue in development uses the Rails 8 multi-database convention: a separate `queue` database on the same PostgreSQL server, created by `db:prepare` from `db/queue_schema.rb`. Tests use the `:test` adapter.
