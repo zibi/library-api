@@ -56,3 +56,4 @@ Services `Loans::Borrow` and `Loans::Return`, and the `PATCH /status` endpoint.
 - README: how to run, curl examples, key decisions (with links to the ADRs), resolved questions, limitations, improvements (a Title/Edition entity, overdue reminders, auth, Swagger UI, production Dockerfile).
 - Publish to a public Git repository.
 - **DoD:** a fresh clone → `docker compose up` → the curl examples from the README all work.
+- Result (2026-12-18): seeds and README done. Verified on a fresh clone with an empty database: `docker compose up` seeds once; every README curl example returns the expected status (201, 200, 204, 409); `/up`, `/letter_opener` and `/rails/mailers` respond; the manual reminder command sent exactly the expected email; the README test command passes (156 examples). **Publishing: pending** the host and account choice.
